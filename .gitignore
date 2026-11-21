@@ -1,0 +1,16 @@
+# Thư viện (mỗi người tự cài bằng npm install)
+node_modules/
+
+# Bí mật và cấu hình riêng từng máy – KHÔNG đưa lên Git
+.env
+.env.*
+!.env.example
+
+# File sinh ra khi build
+frontend/dist/
+
+# Khác
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
