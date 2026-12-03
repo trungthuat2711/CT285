@@ -9,6 +9,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Field, PageHeader, Empty } from '@/components/ui/field';
 import { useFeedback, useRun } from '@/components/ui/feedback';
+import { Pagination } from '@/components/ui/pagination';
+import { usePagination } from '@/components/ui/usePagination';
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -32,6 +34,8 @@ export default function MenuAdmin() {
   };
   useEffect(() => { run(load); }, []);
   const rows = menu.filter((m) => norm(m.ten_mon).includes(norm(q)) && (!fc || String(m.ma_dm) === fc));
+  const menuPg = usePagination(rows, `${q}|${fc}`);
+  const catsPg = usePagination(cats);
 
   const setMonImage = async (e) => {
     const file = e.target.files?.[0];
@@ -89,17 +93,18 @@ export default function MenuAdmin() {
         <div className="flex flex-wrap gap-2"><div className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="w-64 pl-8" placeholder="Tìm món..." value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <Select value={fc} onChange={(e) => setFc(e.target.value)}><option value="">Tất cả danh mục</option>{cats.map((c) => <option key={c.ma_dm} value={c.ma_dm}>{c.ten_dm}</option>)}</Select></div>
         <Table><THead><TR><TH>Ảnh</TH><TH>Món</TH><TH>Danh mục</TH><TH className="text-right">Đơn giá</TH><TH>Trạng thái</TH><TH /></TR></THead><TBody>
-          {rows.map((m) => <TR key={m.ma_mon}><TD>{m.hinh_anh
+          {menuPg.items.map((m) => <TR key={m.ma_mon}><TD>{m.hinh_anh
             ? <img src={m.hinh_anh} alt={m.ten_mon} className="h-10 w-10 rounded-md object-cover" />
             : <span className="flex h-10 w-10 items-center justify-center rounded-md bg-muted text-muted-foreground"><ImagePlus className="h-4 w-4" /></span>}</TD>
             <TD className="font-medium">{m.ten_mon}</TD><TD>{m.ten_dm}</TD><TD className="text-right">{money(m.don_gia)}</TD>
             <TD><Select className="h-8 text-xs" value={m.trang_thai} onChange={(e) => setSt(m, e.target.value)}><option value="dang_ban">Đang bán</option><option value="het">Hết món</option><option value="ngung">Ngừng bán</option></Select></TD>
             <TD className="text-right"><Button size="sm" variant="outline" onClick={() => setMon({ ...m, mo_ta: m.mo_ta || '', hinh_anh_data: '', xoa_anh: false })}>Sửa</Button></TD></TR>)}</TBody></Table>
         {!rows.length && <Empty>Không có món nào</Empty>}</>}
+        {tab === 'mon' && <Pagination {...menuPg} onPageChange={menuPg.setPage} onPageSizeChange={menuPg.setPageSize} />}
       {tab === 'dm' && <><Table><THead><TR><TH>Danh mục</TH><TH>Mô tả</TH><TH>Số món</TH><TH /></TR></THead><TBody>
-        {cats.map((c) => <TR key={c.ma_dm}><TD className="font-medium">{c.ten_dm}</TD><TD>{c.mo_ta}</TD><TD>{menu.filter((m) => m.ma_dm === c.ma_dm).length}</TD>
+        {catsPg.items.map((c) => <TR key={c.ma_dm}><TD className="font-medium">{c.ten_dm}</TD><TD>{c.mo_ta}</TD><TD>{menu.filter((m) => m.ma_dm === c.ma_dm).length}</TD>
           <TD className="space-x-1 text-right"><Button size="sm" variant="outline" onClick={() => setDm({ ...c, mo_ta: c.mo_ta || '' })}>Sửa</Button><Button size="sm" variant="outline" onClick={() => delDm(c)}>Xóa</Button></TD></TR>)}</TBody></Table>
-        {!cats.length && <Empty>Chưa có danh mục</Empty>}</>}
+        {!cats.length && <Empty>Chưa có danh mục</Empty>}<Pagination {...catsPg} onPageChange={catsPg.setPage} onPageSizeChange={catsPg.setPageSize} /></>}
     </CardContent></Card>
 
     <Dialog open={!!mon} title={mon?.ma_mon ? 'Sửa món ăn' : 'Thêm món ăn'} onClose={() => setMon(null)} footer={<><Button variant="outline" onClick={() => setMon(null)}>Hủy</Button><Button onClick={saveMon}>Lưu</Button></>}>

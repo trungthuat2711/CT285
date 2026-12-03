@@ -9,11 +9,14 @@ import { Dialog } from '@/components/ui/dialog';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Field, PageHeader, Empty } from '@/components/ui/field';
 import { useFeedback, useRun } from '@/components/ui/feedback';
+import { Pagination } from '@/components/ui/pagination';
+import { usePagination } from '@/components/ui/usePagination';
 
 const blank = { ma_ban: '', ten_khach: '', sdt: '', gio: '', so_nguoi: 2, ghi_chu: '' };
 export default function Reservations() {
   const { user } = useAuth(); const run = useRun(); const { confirm, toast } = useFeedback();
   const [tables, setTables] = useState([]); const [list, setList] = useState([]); const [f, setF] = useState(blank); const [ed, setEd] = useState(null);
+  const listPg = usePagination(list);
   const load = async () => { setTables(await api('/tables')); setList(await api('/reservations')); };
   useEffect(() => { run(load); }, []);
   const submit = async () => {
@@ -40,12 +43,13 @@ export default function Reservations() {
       </CardContent></Card>
       <Card><CardHeader><CardTitle>Đặt bàn đang chờ ({list.length})</CardTitle></CardHeader><CardContent>
         <Table><THead><TR><TH>Giờ đến</TH><TH>Bàn</TH><TH>Khách</TH><TH>Người</TH><TH /></TR></THead><TBody>
-          {list.map((d) => <TR key={d.ma_dat_ban}><TD>{fmtDT(d.thoi_gian_den)}</TD><TD>{d.ten_ban}</TD>
+          {listPg.items.map((d) => <TR key={d.ma_dat_ban}><TD>{fmtDT(d.thoi_gian_den)}</TD><TD>{d.ten_ban}</TD>
             <TD>{d.ten_khach}<div className="text-xs text-muted-foreground">{d.sdt}{d.ghi_chu ? ` · ${d.ghi_chu}` : ''}</div></TD><TD>{d.so_nguoi}</TD>
             <TD className="space-x-1 text-right">{user.role !== 'tn' && <Button size="sm" onClick={() => seat(d)}>Nhận bàn</Button>}
               <Button size="sm" variant="outline" onClick={() => setEd({ ...d, gio: toInput(d.thoi_gian_den), ghi_chu: d.ghi_chu || '', sdt: d.sdt || '' })}>Sửa</Button>
               <Button size="sm" variant="outline" onClick={() => huy(d)}>Hủy</Button></TD></TR>)}</TBody></Table>
         {!list.length && <Empty>Chưa có đặt bàn nào</Empty>}
+        <Pagination {...listPg} onPageChange={listPg.setPage} onPageSizeChange={listPg.setPageSize} />
       </CardContent></Card>
     </div>
     <Dialog open={!!ed} title={`Sửa đặt bàn – ${ed?.ten_ban}`} onClose={() => setEd(null)} footer={<><Button variant="outline" onClick={() => setEd(null)}>Đóng</Button><Button onClick={save}>Lưu</Button></>}>

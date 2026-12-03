@@ -10,10 +10,13 @@ import { Dialog } from '@/components/ui/dialog';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Field, PageHeader, Empty } from '@/components/ui/field';
 import { useFeedback, useRun } from '@/components/ui/feedback';
+import { Pagination } from '@/components/ui/pagination';
+import { usePagination } from '@/components/ui/usePagination';
 
 const blank = { ma_code: '', ten_km: '', loai: 'phan_tram', gia_tri: '', don_toi_thieu: 0, ngay_bat_dau: '', ngay_ket_thuc: '', trang_thai: 'hoat_dong' };
 export default function Promotions() {
   const run = useRun(); const { toast } = useFeedback(); const [rows, setRows] = useState([]); const [f, setF] = useState(null);
+  const pg = usePagination(rows);
   const load = async () => setRows(await api('/promotions'));
   useEffect(() => { run(load); }, []);
   const save = async () => {
@@ -29,10 +32,11 @@ export default function Promotions() {
     <PageHeader title="Khuyến mãi" desc="Mã giảm giá áp dụng khi thanh toán"><Button onClick={() => setF({ ...blank })}><Plus className="h-4 w-4" /> Thêm khuyến mãi</Button></PageHeader>
     <Card><CardContent className="pt-5">
       <Table><THead><TR><TH>Mã</TH><TH>Tên</TH><TH>Mức giảm</TH><TH>Đơn tối thiểu</TH><TH>Thời gian</TH><TH>Trạng thái</TH><TH /></TR></THead><TBody>
-        {rows.map((k) => <TR key={k.ma_km}><TD className="font-mono font-medium">{k.ma_code}</TD><TD>{k.ten_km}</TD><TD>{k.loai === 'phan_tram' ? k.gia_tri + '%' : money(k.gia_tri)}</TD><TD>{money(k.don_toi_thieu)}</TD>
+        {pg.items.map((k) => <TR key={k.ma_km}><TD className="font-mono font-medium">{k.ma_code}</TD><TD>{k.ten_km}</TD><TD>{k.loai === 'phan_tram' ? k.gia_tri + '%' : money(k.gia_tri)}</TD><TD>{money(k.don_toi_thieu)}</TD>
           <TD className="text-xs">{fmtD(k.ngay_bat_dau)} – {fmtD(k.ngay_ket_thuc)}</TD><TD><Badge variant={k.trang_thai === 'hoat_dong' ? 'green' : 'secondary'}>{k.trang_thai === 'hoat_dong' ? 'Đang áp dụng' : 'Ngừng'}</Badge></TD>
           <TD className="space-x-1 text-right"><Button size="sm" variant="outline" onClick={() => setF({ ...k })}>Sửa</Button><Button size="sm" variant="outline" onClick={() => toggle(k)}>{k.trang_thai === 'hoat_dong' ? 'Ngừng' : 'Bật'}</Button></TD></TR>)}</TBody></Table>
       {!rows.length && <Empty>Chưa có khuyến mãi</Empty>}
+      <Pagination {...pg} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} />
     </CardContent></Card>
     <Dialog open={!!f} title={f?.ma_km ? 'Sửa khuyến mãi' : 'Thêm khuyến mãi'} className="max-w-[520px]" onClose={() => setF(null)} footer={<><Button variant="outline" onClick={() => setF(null)}>Hủy</Button><Button onClick={save}>Lưu</Button></>}>
       {f && <><div className="grid gap-3 sm:grid-cols-2"><Field label="Mã"><Input disabled={!!f.ma_km} value={f.ma_code} onChange={(e) => setF({ ...f, ma_code: e.target.value.toUpperCase() })} /></Field>

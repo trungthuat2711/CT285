@@ -10,6 +10,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Field, PageHeader, Empty } from '@/components/ui/field';
 import { useFeedback, useRun } from '@/components/ui/feedback';
+import { Pagination } from '@/components/ui/pagination';
+import { usePagination } from '@/components/ui/usePagination';
 
 export default function Accounts() {
   const { user } = useAuth(); const run = useRun(); const { confirm, toast } = useFeedback();
@@ -17,6 +19,7 @@ export default function Accounts() {
   const load = async () => { setStaff(await api('/staff')); setRoles(await api('/accounts/roles')); };
   useEffect(() => { run(load); }, []);
   const accs = staff.filter((s) => s.ma_tk); const free = staff.filter((s) => !s.ma_tk && s.trang_thai === 'dang_lam');
+  const pg = usePagination(accs);
   const roleOf = (s) => roles.find((r) => r.ten_vai_tro === s.ten_vai_tro)?.ma_vai_tro || '';
 
   const create = async () => {
@@ -39,13 +42,14 @@ export default function Accounts() {
     <PageHeader title="Tài khoản & phân quyền" desc="Cấp tài khoản và vai trò cho nhân viên"><Button onClick={() => setNw({ ma_nv: '', ten_dang_nhap: '', mat_khau: '', ma_vai_tro: '' })}><Plus className="h-4 w-4" /> Tạo tài khoản</Button></PageHeader>
     <Card><CardContent className="pt-5">
       <Table><THead><TR><TH>Nhân viên</TH><TH>Tên đăng nhập</TH><TH>Vai trò</TH><TH>Trạng thái</TH><TH /></TR></THead><TBody>
-        {accs.map((s) => { const me = s.ma_nv === user.id; return (
+        {pg.items.map((s) => { const me = s.ma_nv === user.id; return (
           <TR key={s.ma_tk}><TD className="font-medium">{s.ho_ten}{me && <span className="ml-1 text-xs text-muted-foreground">(bạn)</span>}</TD><TD>{s.ten_dang_nhap}</TD>
             <TD><Select className="h-8 text-xs" disabled={me} value={roleOf(s)} onChange={(e) => changeRole(s, e.target.value)}>{roles.map((r) => <option key={r.ma_vai_tro} value={r.ma_vai_tro}>{r.ten_vai_tro}</option>)}</Select></TD>
             <TD><Badge variant={s.tk_trang_thai === 'hoat_dong' ? 'green' : 'destructive'}>{s.tk_trang_thai === 'hoat_dong' ? 'Hoạt động' : 'Đã khóa'}</Badge></TD>
             <TD className="space-x-1 text-right"><Button size="sm" variant="outline" onClick={() => setRp({ ma_tk: s.ma_tk, ho_ten: s.ho_ten, mk: '' })}>Đặt lại MK</Button>
               <Button size="sm" variant="outline" disabled={me} onClick={() => lock(s)}>{s.tk_trang_thai === 'hoat_dong' ? 'Khóa' : 'Mở khóa'}</Button></TD></TR>); })}</TBody></Table>
       {!accs.length && <Empty>Chưa có tài khoản</Empty>}
+      <Pagination {...pg} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} />
     </CardContent></Card>
     <Dialog open={!!nw} title="Tạo tài khoản" onClose={() => setNw(null)} footer={<><Button variant="outline" onClick={() => setNw(null)}>Hủy</Button><Button onClick={create}>Tạo</Button></>}>
       {nw && <><Field label="Nhân viên (chưa có tài khoản)"><Select className="w-full" value={nw.ma_nv} onChange={(e) => setNw({ ...nw, ma_nv: e.target.value })}><option value="">-- Chọn nhân viên --</option>{free.map((s) => <option key={s.ma_nv} value={s.ma_nv}>{s.ho_ten}</option>)}</Select></Field>
