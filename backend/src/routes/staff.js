@@ -1,13 +1,20 @@
 const r = require('express').Router();
 const db = require('../db');
 const SDT = /^0\d{9,10}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const loi = (v) => {
   if (!v.ho_ten) return 'Họ tên là bắt buộc';
   if (v.sdt && !SDT.test(v.sdt)) return 'Số điện thoại không hợp lệ';
+  if (v.email && (v.email.length > 254 || !EMAIL.test(v.email))) return 'Email không hợp lệ';
   if (v.ngay_sinh && v.ngay_sinh > new Date().toISOString().slice(0, 10)) return 'Ngày sinh không hợp lệ';
   return null;
 };
-const lam = (b) => ({ ho_ten: String(b.ho_ten || '').trim(), sdt: String(b.sdt || '').trim() || null, ngay_sinh: b.ngay_sinh || null, dia_chi: String(b.dia_chi || '').trim() || null, ngay_vao_lam: b.ngay_vao_lam || null });
+const lam = (b) => ({ ho_ten: String(b.ho_ten || '').trim(), sdt: String(b.sdt || '').trim() || null, email: String(b.email || '').trim().toLowerCase() || null, ngay_sinh: b.ngay_sinh || null, dia_chi: String(b.dia_chi || '').trim() || null, ngay_vao_lam: b.ngay_vao_lam || null });
+async function emailDaDung(email, ma_nv = 0) {
+  if (!email) return false;
+  const [[row]] = await db.query('SELECT ma_nv FROM NhanVien WHERE email=? AND ma_nv<>?', [email, ma_nv]);
+  return Boolean(row);
+}
 
 // Nhân viên kèm tài khoản (UC04)
 r.get('/', async (req, res) => {
@@ -18,7 +25,8 @@ r.get('/', async (req, res) => {
 });
 r.post('/', async (req, res) => {
   const v = lam(req.body || {}), err = loi(v); if (err) return res.status(400).json({ error: err });
-  const [x] = await db.query('INSERT INTO NhanVien (ho_ten, sdt, ngay_sinh, dia_chi, ngay_vao_lam) VALUES (?,?,?,?,?)', [v.ho_ten, v.sdt, v.ngay_sinh, v.dia_chi, v.ngay_vao_lam || new Date().toISOString().slice(0, 10)]);
+  if (await emailDaDung(v.email)) return res.status(409).json({ error: 'Email này đã được dùng cho nhân viên khác' });
+  const [x] = await db.query('INSERT INTO NhanVien (ho_ten, sdt, email, ngay_sinh, dia_chi, ngay_vao_lam) VALUES (?,?,?,?,?,?)', [v.ho_ten, v.sdt, v.email, v.ngay_sinh, v.dia_chi, v.ngay_vao_lam || new Date().toISOString().slice(0, 10)]);
   res.status(201).json({ ma_nv: x.insertId });
 });
 r.patch('/:id', async (req, res) => {
@@ -31,7 +39,8 @@ r.patch('/:id', async (req, res) => {
     return res.json({ ok: true });
   }
   const v = lam(b), err = loi(v); if (err) return res.status(400).json({ error: err });
-  await db.query('UPDATE NhanVien SET ho_ten=?, sdt=?, ngay_sinh=?, dia_chi=?, ngay_vao_lam=COALESCE(?, ngay_vao_lam) WHERE ma_nv=?', [v.ho_ten, v.sdt, v.ngay_sinh, v.dia_chi, v.ngay_vao_lam, req.params.id]);
+  if (await emailDaDung(v.email, Number(req.params.id))) return res.status(409).json({ error: 'Email này đã được dùng cho nhân viên khác' });
+  await db.query('UPDATE NhanVien SET ho_ten=?, sdt=?, email=?, ngay_sinh=?, dia_chi=?, ngay_vao_lam=COALESCE(?, ngay_vao_lam) WHERE ma_nv=?', [v.ho_ten, v.sdt, v.email, v.ngay_sinh, v.dia_chi, v.ngay_vao_lam, req.params.id]);
   res.json({ ok: true });
 });
 module.exports = r;

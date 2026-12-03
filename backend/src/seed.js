@@ -10,7 +10,8 @@ const USERS = [
   for (const [u, name, code] of USERS) {
     const [[ex]] = await db.query('SELECT ma_tk FROM TaiKhoan WHERE ten_dang_nhap=?', [u]);
     if (ex) continue;
-    const [nv] = await db.query('INSERT INTO NhanVien (ho_ten, ngay_vao_lam) VALUES (?, CURDATE())', [name]);
+    const email = code === 'ql' ? process.env.MANAGER_EMAIL || null : null;
+    const [nv] = await db.query('INSERT INTO NhanVien (ho_ten, ngay_vao_lam, email) VALUES (?, CURDATE(), ?)', [name, email]);
     await db.query('INSERT INTO TaiKhoan (ten_dang_nhap, mat_khau_hash, ma_nv, ma_vai_tro) SELECT ?, ?, ?, ma_vai_tro FROM VaiTro WHERE ma_code=?', [u, hash, nv.insertId, code]);
   }
   console.log('Đã tạo tài khoản mẫu (mật khẩu: 123456): ' + USERS.map(x => x[0]).join(', '));

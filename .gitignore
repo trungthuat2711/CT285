@@ -8,6 +8,7 @@ node_modules/
 
 # File sinh ra khi build
 frontend/dist/
+backend/uploads/
 
 # Khác
 *.log

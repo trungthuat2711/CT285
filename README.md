@@ -3,27 +3,28 @@
 React + Vite + Tailwind CSS + shadcn/ui | Node.js + Express | MySQL | JWT
 
 ## 1. Cần cài trước
-- Node.js 18 trở lên (https://nodejs.org)
+- Node.js 20 trở lên (khuyến nghị bản LTS, https://nodejs.org)
 - MySQL 8 (hoặc XAMPP/MariaDB đang chạy)
 - Git (https://git-scm.com)
 
 ## 2. Lấy code và cài đặt
 ```
-git clone <đường-dẫn-repo-của-nhóm>
-cd nhahang-app
+git clone https://github.com/trungthuat2711/CT285.git
+cd CT285
 ```
 
 ### Cơ sở dữ liệu
-1. Mở MySQL (phpMyAdmin hoặc dòng lệnh) và chạy toàn bộ file `backend/schema.sql` (file tự tạo CSDL `quanly_nhahang`).
-   Dòng lệnh: `mysql -u root -p < backend/schema.sql`
-2. Chỉ chạy **một lần**. Muốn làm lại thì xóa CSDL `quanly_nhahang` rồi chạy lại.
+1. Khởi động MySQL, mở phpMyAdmin, chọn **Import** và nhập file `backend/schema.sql`. File sẽ tạo CSDL `quanly_nhahang` cùng dữ liệu nền.
+2. Chỉ import schema khi tạo CSDL lần đầu. Nếu đang có CSDL cần giữ dữ liệu, không import lại; xem hướng dẫn migration bên dưới.
 
 ### Backend
 ```
 cd backend
 copy .env.example .env        (macOS/Linux: cp .env.example .env)
 ```
-Mở file `.env` vừa tạo, điền mật khẩu MySQL của **máy bạn** vào `DB_PASSWORD` (để trống nếu MySQL không có mật khẩu) và đổi `JWT_SECRET` thành chuỗi bất kỳ.
+Mở file `.env` vừa tạo (Windows: `notepad .env`), điền cấu hình MySQL **của máy bạn** vào `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`; để trống `DB_PASSWORD` nếu MySQL không có mật khẩu. Đổi `JWT_SECRET` thành chuỗi bí mật riêng của bạn. Không dùng chung file `.env` qua Git.
+
+SMTP là tùy chọn để chạy ứng dụng; chỉ cần cấu hình nếu muốn gửi email khôi phục mật khẩu. Điền `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` và `SMTP_FROM`. Với Gmail, dùng App Password thay cho mật khẩu đăng nhập. `MANAGER_EMAIL` có thể được đặt trước khi chạy seed lần đầu để gán email khôi phục cho tài khoản quản lý.
 ```
 npm install
 npm run seed      (tạo 4 tài khoản mẫu, chỉ cần chạy một lần)
@@ -38,6 +39,9 @@ npm run dev       (mở http://localhost:5173)
 ```
 
 Tài khoản mẫu (mật khẩu 123456): `quanly`, `phucvu`, `bep`, `thungan`
+
+### Cập nhật CSDL hiện có để dùng quên mật khẩu
+Nếu CSDL đã được tạo trước đây, chạy một lần file `backend/migrations/20261203_password_reset.sql` trên MySQL. CSDL mới tạo bằng `backend/schema.sql` đã có sẵn các cột/bảng này. Quản lý cần nhập email khôi phục cho nhân viên tại trang **Nhân viên**; email phải là duy nhất. Với tài khoản quản lý cũ chưa có email, người có quyền cập nhật nhân viên hoặc CSDL cần gán email trước. Liên kết khôi phục hết hạn sau 15 phút và chỉ dùng một lần.
 
 ## 3. Kiểm thử API tự động
 Bật backend rồi chạy trong thư mục `backend`:

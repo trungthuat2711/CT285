@@ -9,7 +9,7 @@ CREATE TABLE VaiTro (
 );
 CREATE TABLE NhanVien (
   ma_nv INT AUTO_INCREMENT PRIMARY KEY,
-  ho_ten VARCHAR(100) NOT NULL, sdt VARCHAR(15), ngay_sinh DATE, dia_chi VARCHAR(200),
+  ho_ten VARCHAR(100) NOT NULL, sdt VARCHAR(15), email VARCHAR(254) UNIQUE, ngay_sinh DATE, dia_chi VARCHAR(200),
   ngay_vao_lam DATE, trang_thai ENUM('dang_lam','nghi_viec') NOT NULL DEFAULT 'dang_lam'
 );
 CREATE TABLE TaiKhoan (
@@ -18,6 +18,16 @@ CREATE TABLE TaiKhoan (
   ma_nv INT NOT NULL UNIQUE, ma_vai_tro INT NOT NULL,
   trang_thai ENUM('hoat_dong','khoa') NOT NULL DEFAULT 'hoat_dong',
   FOREIGN KEY (ma_nv) REFERENCES NhanVien(ma_nv), FOREIGN KEY (ma_vai_tro) REFERENCES VaiTro(ma_vai_tro)
+);
+CREATE TABLE PasswordResetToken (
+  ma_reset BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ma_tk INT NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (ma_tk) REFERENCES TaiKhoan(ma_tk) ON DELETE CASCADE,
+  INDEX idx_password_reset_account_created (ma_tk, created_at)
 );
 CREATE TABLE KhuVuc (ma_khu_vuc INT AUTO_INCREMENT PRIMARY KEY, ten_khu_vuc VARCHAR(50) NOT NULL);
 CREATE TABLE Ban (
